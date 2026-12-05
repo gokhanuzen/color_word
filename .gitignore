@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/release
 android/key.properties
 android/upload-keystore.jks
+
+# Android derleme ciktilari (yerel)
+android/build/

@@ -164,7 +164,8 @@ class _CustomImagePageState extends State<CustomImagePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppColors.buttonSecondary,
-                  border: Border.all(color: AppColors.border, width: 2),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border, width: 1.5),
                 ),
                 child: Text(
                   '${_pickedImagePaths.length} resim',

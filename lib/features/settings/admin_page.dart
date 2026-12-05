@@ -272,7 +272,8 @@ class _AdminPageState extends State<AdminPage> {
                 constraints: const BoxConstraints(maxHeight: 200),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border.all(color: AppColors.border, width: 2),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border, width: 1.5),
                 ),
                 child: ListView.builder(
                   shrinkWrap: true,

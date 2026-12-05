@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/constants/app_constants.dart';
 import '../coloring/coloring_page.dart';
 import '../../data/services/ad_service.dart';
 import '../../core/utils/responsive_helper.dart';
@@ -154,7 +153,8 @@ class _CategoryGalleryPageState extends State<CategoryGalleryPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppColors.buttonSecondary,
-                  border: Border.all(color: AppColors.border, width: 2),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border, width: 1.5),
                 ),
                 child: Text(
                   '${_imagePaths.length} resim',
@@ -189,8 +189,15 @@ class _CategoryGalleryPageState extends State<CategoryGalleryPage> {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: AppColors.border, width: AppConstants.borderWidth),
-          boxShadow: const [BoxShadow(color: AppColors.shadow, offset: Offset(AppConstants.shadowOffset, AppConstants.shadowOffset))],
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.textPrimary.withValues(alpha: 0.10),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

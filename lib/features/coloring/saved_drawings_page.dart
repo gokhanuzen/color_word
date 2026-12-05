@@ -217,10 +217,11 @@ class _SavedDrawingsPageState extends State<SavedDrawingsPage> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.border, width: 2),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: AppColors.shadow,
-              offset: Offset(2, 2),
+              color: AppColors.textPrimary.withValues(alpha: 0.10),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),

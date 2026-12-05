@@ -56,7 +56,7 @@ const Map<String, int> _categoryImageCounts = {
   'manzaralar': 55,
   'masal_kahramanlari': 49,
   'meslekler': 47,
-  'meyveler': 51,
+  'meyveler': 50,
   'muzik_aletleri': 50,
   'oyuncak': 52,
   'prensesler': 100,

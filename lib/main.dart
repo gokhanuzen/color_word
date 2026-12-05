@@ -6,6 +6,7 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/haptic_helper.dart';
 import 'data/services/database_service.dart';
 import 'data/services/score_service.dart';
+import 'data/services/achievement_service.dart';
 import 'data/services/ad_service.dart';
 import 'data/services/custom_image_service.dart';
 import 'features/splash/splash_screen.dart';
@@ -34,6 +35,15 @@ void main() async {
     await ScoreService.instance.init();
   } catch (e) {
     // Skor hatası, devam et
+  }
+
+  // Başarı/rozet servisini başlat.
+  // init() çağrılmazsa servis bellekte sıfırdan başlar ve _save()
+  // SharedPreferences'taki toplam yıldız sayısının üzerine yazardı.
+  try {
+    await AchievementService.instance.init();
+  } catch (e) {
+    // Başarı servisi hatası, devam et
   }
 
   // Özel resim servisini başlat

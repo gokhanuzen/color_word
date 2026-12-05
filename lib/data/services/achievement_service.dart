@@ -37,6 +37,12 @@ class AchievementService {
 
   /// Boyama tamamlandığında çağır
   Future<Map<String, dynamic>> completeDrawing() async {
+    // Önce SharedPreferences ile senkronize ol.
+    // Bu servis `total_stars` anahtarını ScoreService ile paylaşıyor;
+    // tazelemezsek bellekteki eski değer yeni yıldız sayısının üzerine
+    // yazar ve kullanıcının yıldızları kaybolur.
+    await init();
+
     _totalStars++;
     _completedDrawings++;
 
@@ -76,8 +82,9 @@ class AchievementService {
     };
   }
 
-  /// Kayıtlı çizimleri管理
+  /// Kayıtlı çizimleri yönet
   Future<void> saveDrawing(String drawingPath) async {
+    await init();
     if (!_savedDrawings.contains(drawingPath)) {
       _savedDrawings.add(drawingPath);
       await _save();
@@ -102,5 +109,8 @@ class AchievementService {
     await prefs.setInt('completed_drawings', _completedDrawings);
     await prefs.setStringList('unlocked_badges', _unlockedBadges);
     await prefs.setStringList('saved_drawings', _savedDrawings);
+    // ScoreboardPage bu anahtarı okuyordu ama hiçbir yerde yazılmıyordu,
+    // bu yüzden "Kayıt" sayısı hep 0 görünüyordu.
+    await prefs.setInt('total_saved_drawings', _savedDrawings.length);
   }
 }

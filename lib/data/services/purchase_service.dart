@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'ad_service.dart';
 
 /// Premium satın alma servisi
 class PurchaseService {
@@ -115,6 +116,9 @@ class PurchaseService {
     await prefs.setBool('is_premium', true);
     await prefs.setString('premium_activated_at', DateTime.now().toIso8601String());
     _purchasePending = false;
+    // AdService premium durumunu önbellekte tutuyor; haber verilmezse
+    // satın alma sonrası uygulama kapanana kadar reklamlar görünmeye devam eder.
+    await AdService.instance.setPremium(true);
   }
 
   /// Premium satın al
@@ -173,7 +177,11 @@ class PurchaseService {
     if (value) {
       await prefs.setString('premium_activated_at', DateTime.now().toIso8601String());
     }
-  }  /// Promo kodu doğrula (sadece 1 kez kullanılabilir)
+    // AdService'in önbelleğini de güncelle (reklamlar anında kapansın)
+    await AdService.instance.setPremium(value);
+  }
+
+  /// Promo kodu doğrula (sadece 1 kez kullanılabilir)
   Future<bool> validatePromoCode(String code) async {
     final prefs = await SharedPreferences.getInstance();
     

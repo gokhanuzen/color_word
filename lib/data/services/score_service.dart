@@ -30,6 +30,12 @@ class ScoreService {
       await prefs.setInt('daily_stickers', 0);
       await prefs.setInt('daily_texts', 0);
       await prefs.setInt('daily_stars_earned', 0);
+      // Görev tamamlandı bayrakları da sıfırlanmalı, aksi halde
+      // 2. günden sonra görev ödülü asla tekrar verilemez.
+      await prefs.setBool('task_3_colorings_done', false);
+      await prefs.setBool('task_5_colorings_done', false);
+      await prefs.setBool('task_1_sticker_done', false);
+      await prefs.setBool('task_1_text_done', false);
       await prefs.setString('last_daily_reset', today);
     }
   }
@@ -46,6 +52,9 @@ class ScoreService {
 
     // Günlük görevleri kontrol et
     await _checkDailyTasks();
+
+    // Günlük boyama rozetlerini (daily_3 / daily_5) kontrol et
+    await _checkBadges();
   }
 
   /// Günlük sticker kullanımını artır
@@ -118,19 +127,19 @@ class ScoreService {
 
   /// Tüm rozetler
   static const List<Map<String, dynamic>> allBadges = [
-    {'id': 'first_coloring', 'name': 'İlk Boyama', 'icon': '🎨', 'description': 'İlk boyamanı yap', ' requirement': 1, 'type': 'colorings'},
-    {'id': '10_stars', 'name': '10 Yıldız', 'icon': '⭐', 'description': '10 yıldız topla', ' requirement': 10, 'type': 'stars'},
-    {'id': '25_stars', 'name': '25 Yıldız', 'icon': '🌟', 'description': '25 yıldız topla', ' requirement': 25, 'type': 'stars'},
-    {'id': '50_stars', 'name': '50 Yıldız', 'icon': '✨', 'description': '50 yıldız topla', ' requirement': 50, 'type': 'stars'},
-    {'id': '100_stars', 'name': '100 Yıldız', 'icon': '💫', 'description': '100 yıldız topla', ' requirement': 100, 'type': 'stars'},
-    {'id': '250_stars', 'name': '250 Yıldız', 'icon': '🔥', 'description': '250 yıldız topla', ' requirement': 250, 'type': 'stars'},
-    {'id': '500_stars', 'name': '500 Yıldız', 'icon': '💎', 'description': '500 yıldız topla', ' requirement': 500, 'type': 'stars'},
-    {'id': '10_colorings', 'name': '10 Boyama', 'icon': '🖼️', 'description': '10 boyama yap', ' requirement': 10, 'type': 'colorings'},
-    {'id': '25_colorings', 'name': '25 Boyama', 'icon': '🎭', 'description': '25 boyama yap', ' requirement': 25, 'type': 'colorings'},
-    {'id': '50_colorings', 'name': '50 Boyama', 'icon': '🏆', 'description': '50 boyama yap', ' requirement': 50, 'type': 'colorings'},
-    {'id': '100_colorings', 'name': '100 Boyama', 'icon': '👑', 'description': '100 boyama yap', ' requirement': 100, 'type': 'colorings'},
-    {'id': 'daily_3', 'name': 'Günlük 3', 'icon': '📅', 'description': 'Günde 3 boyama yap', ' requirement': 3, 'type': 'daily_colorings'},
-    {'id': 'daily_5', 'name': 'Günlük 5', 'icon': '🎯', 'description': 'Günde 5 boyama yap', ' requirement': 5, 'type': 'daily_colorings'},
+    {'id': 'first_coloring', 'name': 'İlk Boyama', 'icon': '🎨', 'description': 'İlk boyamanı yap', 'requirement': 1, 'type': 'colorings'},
+    {'id': '10_stars', 'name': '10 Yıldız', 'icon': '⭐', 'description': '10 yıldız topla', 'requirement': 10, 'type': 'stars'},
+    {'id': '25_stars', 'name': '25 Yıldız', 'icon': '🌟', 'description': '25 yıldız topla', 'requirement': 25, 'type': 'stars'},
+    {'id': '50_stars', 'name': '50 Yıldız', 'icon': '✨', 'description': '50 yıldız topla', 'requirement': 50, 'type': 'stars'},
+    {'id': '100_stars', 'name': '100 Yıldız', 'icon': '💫', 'description': '100 yıldız topla', 'requirement': 100, 'type': 'stars'},
+    {'id': '250_stars', 'name': '250 Yıldız', 'icon': '🔥', 'description': '250 yıldız topla', 'requirement': 250, 'type': 'stars'},
+    {'id': '500_stars', 'name': '500 Yıldız', 'icon': '💎', 'description': '500 yıldız topla', 'requirement': 500, 'type': 'stars'},
+    {'id': '10_colorings', 'name': '10 Boyama', 'icon': '🖼️', 'description': '10 boyama yap', 'requirement': 10, 'type': 'colorings'},
+    {'id': '25_colorings', 'name': '25 Boyama', 'icon': '🎭', 'description': '25 boyama yap', 'requirement': 25, 'type': 'colorings'},
+    {'id': '50_colorings', 'name': '50 Boyama', 'icon': '🏆', 'description': '50 boyama yap', 'requirement': 50, 'type': 'colorings'},
+    {'id': '100_colorings', 'name': '100 Boyama', 'icon': '👑', 'description': '100 boyama yap', 'requirement': 100, 'type': 'colorings'},
+    {'id': 'daily_3', 'name': 'Günlük 3', 'icon': '📅', 'description': 'Günde 3 boyama yap', 'requirement': 3, 'type': 'daily_colorings'},
+    {'id': 'daily_5', 'name': 'Günlük 5', 'icon': '🎯', 'description': 'Günde 5 boyama yap', 'requirement': 5, 'type': 'daily_colorings'},
   ];
 
   /// Kazanılan rozetler
@@ -147,13 +156,18 @@ class ScoreService {
     for (final badge in allBadges) {
       if (earnedBadgesList.contains(badge['id'])) continue;
 
+      final requirement = badge['requirement'] as int? ?? 0;
       bool isEarned = false;
       switch (badge['type']) {
         case 'stars':
-          isEarned = stars >= badge['requirement'];
+          isEarned = stars >= requirement;
           break;
         case 'colorings':
-          isEarned = colorings >= badge['requirement'];
+          isEarned = colorings >= requirement;
+          break;
+        case 'daily_colorings':
+          // Günlük rozetler de kontrol edilmeliydi; yoksa asla kazanılamazdı.
+          isEarned = (prefs.getInt('daily_colorings') ?? 0) >= requirement;
           break;
       }
 

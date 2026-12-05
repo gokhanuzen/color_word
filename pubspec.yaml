@@ -1,7 +1,7 @@
 name: color_word
 description: "Eğitici çocuk boyama ve kelime öğrenme uygulaması"
 publish_to: 'none'
-version: 1.0.0+5
+version: 1.0.1+9
 
 environment:
   sdk: ^3.5.2
@@ -29,7 +29,9 @@ dependencies:
   audioplayers: ^6.1.0
 
   # Reklamlar (AdMob)
-  google_mobile_ads: ^4.0.0
+  # NOT: 4.0.0 -> play-services-ads 22.5.0 kullanir ve 30 Haziran 2026'da
+  # sunset oldu (Google Play SDK uyarisi). 9.2.0 -> play-services-ads 25.5.0.
+  google_mobile_ads: ^9.2.0
   
   # Uygulama İçi Satın Alma
   in_app_purchase: ^3.2.0
@@ -37,7 +39,7 @@ dependencies:
   # Yardımcılar
   flutter_svg: ^2.0.10+1
   uuid: ^4.2.2
-  file_picker: ^6.1.1
+  file_picker: ^10.3.3
   shared_preferences: ^2.2.2
   
   # Animasyon

@@ -4,7 +4,7 @@ class AppConstants {
 
   // Uygulama Bilgileri
   static const String appName = 'ColorWord';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
 
   // Boyutlar
   static const double minTouchTarget = 48.0;

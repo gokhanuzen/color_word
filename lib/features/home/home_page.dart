@@ -209,24 +209,26 @@ class _HomePageState extends ConsumerState<HomePage> {
                           ).then((_) => setState(() {}));
                         },
                         child: Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(0xFF667EEA).withOpacity(0.3),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text('🏆', style: TextStyle(fontSize: 20)),
+                              const Text('🏆', style: TextStyle(fontSize: 26)),
                               const SizedBox(width: 8),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,24 +271,26 @@ class _HomePageState extends ConsumerState<HomePage> {
                           );
                         },
                         child: Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [Color(0xFF4CAF50), Color(0xFF2E7D32)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(0xFF4CAF50).withOpacity(0.3),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text('📚', style: TextStyle(fontSize: 20)),
+                              const Text('📚', style: TextStyle(fontSize: 26)),
                               const SizedBox(width: 8),
                               const Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -329,24 +333,26 @@ class _HomePageState extends ConsumerState<HomePage> {
                           );
                         },
                         child: Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [Color(0xFFFF9800), Color(0xFFF57C00)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(0xFFFF9800).withOpacity(0.3),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text('💾', style: TextStyle(fontSize: 20)),
+                              const Text('💾', style: TextStyle(fontSize: 26)),
                               const SizedBox(width: 8),
                               const Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,6 +8,7 @@ import '../../data/services/score_service.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../data/services/achievement_service.dart';
 import '../../data/services/ad_service.dart';
+import '../../core/widgets/celebration_dialog.dart';
 
 class DrawStroke {
   final Color color;
@@ -434,11 +435,25 @@ class _ColoringPageState extends State<ColoringPage>
 
   Future<void> _completeDrawing() async {
     if (_strokes.isEmpty && _placedStickers.isEmpty) return;
-    await AchievementService.instance.completeDrawing();
+    final result = await AchievementService.instance.completeDrawing();
     await ScoreService.instance.addDailyColoring();
     setState(() => _showSparkle = true);
     _sparkleController.forward(from: 0);
     HapticHelper.heavyImpact();
+    if (!mounted) return;
+
+    // Yeni rozet kazanıldıysa konfetiyle kutla
+    final newBadges = (result['badges'] as List?)?.cast<String>() ?? [];
+    if (newBadges.isNotEmpty && mounted) {
+      final badge = AchievementService.badges[newBadges.first];
+      HapticHelper.heavyImpact();
+      await CelebrationDialog.show(
+        context: context,
+        icon: badge?['icon'] as String? ?? '🏅',
+        title: badge?['name'] as String? ?? 'Yeni Rozet',
+      );
+    }
+
     if (mounted) {
       final scoreData = ScoreService.instance.getScoreData();
       ScaffoldMessenger.of(context).showSnackBar(

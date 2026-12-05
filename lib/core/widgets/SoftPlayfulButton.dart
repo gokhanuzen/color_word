@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../constants/app_constants.dart';
+import '../utils/haptic_helper.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 /// Soft Playful stilinde buton
@@ -41,6 +42,7 @@ class _SoftPlayfulButtonState extends State<SoftPlayfulButton> {
       onTapDown: (_) => setState(() => _isPressed = true),
       onTapUp: (_) {
         setState(() => _isPressed = false);
+        HapticHelper.lightImpact();
         if (widget.isActive && !widget.isLoading) {
           widget.onPressed?.call();
         }

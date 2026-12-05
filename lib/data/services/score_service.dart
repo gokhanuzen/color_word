@@ -13,7 +13,9 @@ class ScoreService {
   // === BAŞLATMA ===
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    _checkDailyReset();
+    // await şart: tamamlanmazsa reset yarışa girer ve uygulama
+    // bayrakları sıfırlanmadan okuyabilir.
+    await _checkDailyReset();
   }
 
   SharedPreferences get prefs => _prefs!;

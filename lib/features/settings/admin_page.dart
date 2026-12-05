@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/widgets/neubrutal_button.dart';
+import '../../core/widgets/SoftPlayfulButton.dart';
 
 /// Gizli Admin Sayfası
 /// Ana sayfada logoya 7 kez tıklayarak girilir
@@ -222,7 +222,7 @@ class _AdminPageState extends State<AdminPage> {
             const SizedBox(height: 20),
 
             // Yükle butonu
-            NeubrutalButton(
+            SoftPlayfulButton(
               label: _isLoading
                   ? '⏳ Yükleniyor...'
                   : '📁 $_selectedCategory Kategorisine Resim Ekle',
@@ -309,3 +309,4 @@ class _AdminPageState extends State<AdminPage> {
     );
   }
 }
+

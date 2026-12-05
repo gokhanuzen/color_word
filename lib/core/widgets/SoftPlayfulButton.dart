@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../constants/app_constants.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
-/// Neubrutalism stilinde buton
-class NeubrutalButton extends StatefulWidget {
+/// Soft Playful stilinde buton
+class SoftPlayfulButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final Color backgroundColor;
@@ -14,7 +15,7 @@ class NeubrutalButton extends StatefulWidget {
   final bool isActive;
   final bool isLoading;
 
-  const NeubrutalButton({
+  const SoftPlayfulButton({
     super.key,
     required this.label,
     this.onPressed,
@@ -28,10 +29,10 @@ class NeubrutalButton extends StatefulWidget {
   });
 
   @override
-  State<NeubrutalButton> createState() => _NeubrutalButtonState();
+  State<SoftPlayfulButton> createState() => _SoftPlayfulButtonState();
 }
 
-class _NeubrutalButtonState extends State<NeubrutalButton> {
+class _SoftPlayfulButtonState extends State<SoftPlayfulButton> {
   bool _isPressed = false;
 
   @override
@@ -57,20 +58,19 @@ class _NeubrutalButtonState extends State<NeubrutalButton> {
           color: widget.isActive
               ? widget.backgroundColor
               : widget.backgroundColor.withValues(alpha: 0.5),
-          // M3 Expressive: hap (stadium) buton şekli.
           borderRadius: BorderRadius.circular(
             (widget.height ?? AppConstants.minTouchTarget) / 2,
           ),
           border: Border.all(
             color: widget.borderColor,
-            width: 2,
+            width: 1.5,
           ),
           boxShadow: _isPressed
               ? []
               : [
                   BoxShadow(
-                    color: AppColors.textPrimary.withValues(alpha: 0.15),
-                    blurRadius: 10,
+                    color: AppColors.textPrimary.withValues(alpha: 0.10),
+                    blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
                 ],
@@ -104,6 +104,12 @@ class _NeubrutalButtonState extends State<NeubrutalButton> {
                 ),
         ),
       ),
-    );
+    ).animate(target: _isPressed ? 1.0 : 0.0)
+     .scale(
+       begin: const Offset(1.0, 1.0),
+       end: const Offset(0.95, 0.95),
+       duration: AppConstants.animFast,
+       curve: Curves.easeOutBack,
+     );
   }
 }

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/widgets/neubrutal_button.dart';
+import '../../core/widgets/SoftPlayfulButton.dart';
 import '../../core/widgets/parental_gate.dart';
 import '../../core/widgets/app_logo.dart';
 import '../categories/categories_page.dart';
@@ -180,7 +180,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   final l10n = AppLocalizations.safe(context);
                   return Column(
                     children: [
-                      NeubrutalButton(
+                      SoftPlayfulButton(
                         label: '🚀 ${l10n.translate("start")}',
                         backgroundColor: AppColors.buttonPrimary,
                         width: double.infinity,
@@ -378,7 +378,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
                       const SizedBox(height: 16),
 
-                      NeubrutalButton(
+                      SoftPlayfulButton(
                         label: '⚙️ ${l10n.translate("settings")}',
                         backgroundColor: AppColors.buttonSecondary,
                         width: double.infinity,
@@ -406,43 +406,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _StatItem extends StatelessWidget {
-  final String icon;
-  final String label;
-  final String value;
-
-  const _StatItem({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(icon, style: const TextStyle(fontSize: 32)),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -511,7 +511,9 @@ class _ColoringPageState extends State<ColoringPage>
           .join('\n');
       await file.writeAsString(data);
       await AchievementService.instance.saveDrawing(file.path);
-      HapticHelper.mediumImpact();
+      setState(() => _showSparkle = true);
+      _sparkleController.forward(from: 0);
+      HapticHelper.heavyImpact();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('💾 Kaydedildi!'), backgroundColor: Colors.green, duration: Duration(seconds: 2)),

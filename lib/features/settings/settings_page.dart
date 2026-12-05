@@ -5,8 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import '../../core/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/widgets/neubrutal_button.dart';
-import '../../core/widgets/neubrutal_card.dart';
+import '../../core/widgets/SoftPlayfulButton.dart';
+import '../../core/widgets/SoftPlayfulCard.dart';
 import '../../core/widgets/parental_gate.dart';
 import '../../data/services/custom_image_service.dart';
 import 'premium_page.dart';
@@ -107,7 +107,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SizedBox(height: 0),
 
             // Resim Yükleme Bölümü
-            NeubrutalCard(
+            SoftPlayfulCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -179,7 +179,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   const SizedBox(height: 16),
 
                   // Yükle butonu
-                  NeubrutalButton(
+                  SoftPlayfulButton(
                     label: _isUploading ? '⏳ Yükleniyor...' : '📁 Resim Seç',
                     backgroundColor: AppColors.buttonAccent,
                     width: double.infinity,
@@ -292,7 +292,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SizedBox(height: 16),
 
             // Premium
-            NeubrutalButton(
+            SoftPlayfulButton(
               label: '⭐ Premium - Reklamları Kaldır (2.99\$)',
               backgroundColor: Colors.orange,
               width: double.infinity,
@@ -313,7 +313,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SizedBox(height: 16),
 
             // Hakkında
-            NeubrutalCard(
+            SoftPlayfulCard(
               child: Column(
                 children: [
                   const Text(

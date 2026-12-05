@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../constants/app_constants.dart';
 
-/// Neubrutalism stilinde kart
-class NeubrutalCard extends StatelessWidget {
+/// Soft Playful stilinde kart
+class SoftPlayfulCard extends StatelessWidget {
   final Widget child;
   final Color backgroundColor;
   final Color borderColor;
@@ -14,7 +14,7 @@ class NeubrutalCard extends StatelessWidget {
   final VoidCallback? onTap;
   final bool showShadow;
 
-  const NeubrutalCard({
+  const SoftPlayfulCard({
     super.key,
     required this.child,
     this.backgroundColor = AppColors.background,
@@ -39,15 +39,15 @@ class NeubrutalCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppConstants.borderRadius),
         border: Border.all(
           color: borderColor,
-          width: 2,
+          width: 1.5,
         ),
         boxShadow: showShadow
             ? [
-                // M3 Expressive: sert ofset gölge yerine yumuşak yükseltme.
+                // M3 Expressive: yumuşak yükseltme.
                 BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.10),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: AppColors.textPrimary.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ]
             : [],
@@ -85,7 +85,7 @@ class ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NeubrutalCard(
+    return SoftPlayfulCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

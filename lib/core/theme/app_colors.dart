@@ -10,6 +10,12 @@ class AppColors {
   static const Color textPrimary = Color(0xFF1E1E1E);
   static const Color textSecondary = Color(0xFF6B6B6B);
 
+  // Material 3 Expressive için marka tohumu.
+  // Uygulama logosundaki gradyanın başlangıcı; ColorScheme.fromSeed
+  // bu renkten tüm tonal paleti (primary/secondary/tertiary/container)
+  // otomatik üretir. Mevcut sabitlerin hiçbiri değişmez.
+  static const Color brandSeed = Color(0xFF667EEA);
+
   // Buton Renkleri
   static const Color buttonPrimary = Color(0xFFFFD93D); // Sarı
   static const Color buttonSecondary = Color(0xFF6BCB77); // Yeşil

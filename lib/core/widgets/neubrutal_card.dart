@@ -36,18 +36,18 @@ class NeubrutalCard extends StatelessWidget {
       margin: margin,
       decoration: BoxDecoration(
         color: backgroundColor,
+        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
         border: Border.all(
           color: borderColor,
-          width: AppConstants.borderWidth,
+          width: 2,
         ),
         boxShadow: showShadow
             ? [
+                // M3 Expressive: sert ofset gölge yerine yumuşak yükseltme.
                 BoxShadow(
-                  color: AppColors.shadow,
-                  offset: const Offset(
-                    AppConstants.shadowOffset,
-                    AppConstants.shadowOffset,
-                  ),
+                  color: AppColors.textPrimary.withValues(alpha: 0.10),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ]
             : [],
@@ -112,16 +112,20 @@ class ProgressCard extends StatelessWidget {
             height: 12,
             decoration: BoxDecoration(
               color: AppColors.background,
+              borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: AppColors.border,
-                width: 2,
+                width: 1.5,
               ),
             ),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: progress.clamp(0.0, 1.0),
               child: Container(
-                color: progressColor,
+                decoration: BoxDecoration(
+                  color: progressColor,
+                  borderRadius: BorderRadius.circular(6),
+                ),
               ),
             ),
           ),

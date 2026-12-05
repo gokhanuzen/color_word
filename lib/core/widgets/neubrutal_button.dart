@@ -56,20 +56,22 @@ class _NeubrutalButtonState extends State<NeubrutalButton> {
         decoration: BoxDecoration(
           color: widget.isActive
               ? widget.backgroundColor
-              : widget.backgroundColor.withOpacity(0.5),
+              : widget.backgroundColor.withValues(alpha: 0.5),
+          // M3 Expressive: hap (stadium) buton şekli.
+          borderRadius: BorderRadius.circular(
+            (widget.height ?? AppConstants.minTouchTarget) / 2,
+          ),
           border: Border.all(
             color: widget.borderColor,
-            width: AppConstants.borderWidth,
+            width: 2,
           ),
           boxShadow: _isPressed
               ? []
               : [
                   BoxShadow(
-                    color: AppColors.shadow,
-                    offset: const Offset(
-                      AppConstants.shadowOffset,
-                      AppConstants.shadowOffset,
-                    ),
+                    color: AppColors.textPrimary.withValues(alpha: 0.15),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
                 ],
         ),

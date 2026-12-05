@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 import '../../data/services/achievement_service.dart';
 import '../../data/services/ad_service.dart';
 import '../../core/widgets/celebration_dialog.dart';
+import 'line_region_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class DrawStroke {
   final Color color;
@@ -19,6 +21,10 @@ class DrawStroke {
   final String toolType;
   final String subTool;
   final double opacity;
+
+  /// "Çizgi içi boyama" modunda bu çizimin kırpıldığı bölge yolu.
+  /// null ise kırpma uygulanmaz.
+  final Path? clipPath;
   DrawStroke({
     required this.color,
     required this.size,
@@ -28,6 +34,7 @@ class DrawStroke {
     this.toolType = 'kalem',
     this.subTool = 'HB',
     this.opacity = 1.0,
+    this.clipPath,
   });
 }
 
@@ -117,6 +124,11 @@ class _ColoringPageState extends State<ColoringPage>
   DateTime? _lastZoomEndTime;
   Size _canvasSize = Size.zero;
 
+  // === ÇİZGİ İÇİ BOYAMA (boyama çizgilerin dışına taşmasın) ===
+  bool _stayInLines = true;
+  LineRegions? _lineRegions;
+  String? _regionsForPath;
+
   @override
   void initState() {
     super.initState();
@@ -134,6 +146,39 @@ class _ColoringPageState extends State<ColoringPage>
       _loadSavedDrawing(widget.savedDrawingPath!);
     }
     _startAutoSave();
+
+    // "Çizgi içi boyama" tercihini yükle (varsayılan: açık)
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) {
+        setState(() => _stayInLines = prefs.getBool('stay_in_lines') ?? true);
+      }
+    });
+  }
+
+  /// Görüntülenen sayfanın resim yolu.
+  String get _currentImagePath => widget.imagePaths.isEmpty
+      ? ''
+      : widget.imagePaths[_currentPage.clamp(0, widget.imagePaths.length - 1)];
+
+  /// Sayfa değiştiğinde ya da mod ilk kez açıldığında bölge analizini başlatır.
+  void _updateLineRegions() {
+    final path = _currentImagePath;
+    if (path == _regionsForPath) return;
+    _regionsForPath = path;
+    _lineRegions = null;
+    if (!_stayInLines || path.isEmpty || widget.isBlankCanvas) return;
+    LineRegions.forImage(path).then((regions) {
+      if (mounted && _regionsForPath == path) {
+        setState(() => _lineRegions = regions);
+      }
+    });
+  }
+
+  /// Başlangıç noktasındaki bölge yolu; mod kapalıysa ya da analiz
+  /// henüz hazır değilse null (kırpma yapılmaz, eski davranış korunur).
+  Path? _clipPathFor(Offset point) {
+    if (!_stayInLines || widget.isBlankCanvas || _lineRegions == null) return null;
+    return _lineRegions!.pathAt(point, _canvasSize);
   }
 
   void _loadSavedDrawing(String path) async {
@@ -303,6 +348,7 @@ class _ColoringPageState extends State<ColoringPage>
           toolType: _selectedTool,
           subTool: _selectedSubTool,
           opacity: strokeOpacity,
+          clipPath: _clipPathFor(drawingPoint),
         );
 
         // Boyama hissi için dokunsal geri bildirim
@@ -670,6 +716,8 @@ class _ColoringPageState extends State<ColoringPage>
 
   @override
   Widget build(BuildContext context) {
+    // Sayfa resmi değiştiyse bölge analizini (çizgi içi boyama) başlat.
+    _updateLineRegions();
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
@@ -1160,6 +1208,24 @@ class _ColoringPageState extends State<ColoringPage>
             HapticHelper.lightImpact();
             setState(() { _stickerMode = !_stickerMode; _isErasing = false; _isTextMode = false; _showSubTools = _stickerMode; });
           }),
+          _buildToolButton(
+            icon: _stayInLines ? Icons.crop : Icons.crop_free,
+            label: 'Çizgi İçi',
+            isActive: _stayInLines,
+            onTap: () {
+              HapticHelper.lightImpact();
+              setState(() {
+                _stayInLines = !_stayInLines;
+                if (!_stayInLines) {
+                  _lineRegions = null;
+                  _regionsForPath = null;
+                }
+              });
+              SharedPreferences.getInstance()
+                  .then((p) => p.setBool('stay_in_lines', _stayInLines));
+              if (_stayInLines) _updateLineRegions();
+            },
+          ),
         ],
       ),
     );
@@ -1281,6 +1347,19 @@ class StrokePainter extends CustomPainter {
 
   /// Ana çizim fonksiyonu - her araç tipini ayrı ayrı işler
   void _drawPremiumStroke(Canvas canvas, DrawStroke stroke) {
+    // "Çizgi içi boyama": çizgi bölgesi varsa boyayı o bölüme kırp.
+    final clip = stroke.clipPath;
+    if (clip == null) {
+      _paintStrokeBody(canvas, stroke);
+      return;
+    }
+    canvas.save();
+    canvas.clipPath(clip);
+    _paintStrokeBody(canvas, stroke);
+    canvas.restore();
+  }
+
+  void _paintStrokeBody(Canvas canvas, DrawStroke stroke) {
     if (stroke.isFill) {
       if (stroke.points.isNotEmpty) {
         final paint = Paint()

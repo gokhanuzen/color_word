@@ -11,22 +11,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
 
     - name: Setup Flutter
       uses: subosito/flutter-action@v2
       with:
-        flutter-version: '3.19.0'
+        # pubspec.yaml sdk: ^3.5.2 kısıtı için en az Flutter 3.24 gerekir;
+        # yerel doğrulama yapılan sürümle eşit tutuldu.
+        flutter-version: '3.47.5'
         channel: 'stable'
+        cache: true
 
     - name: Get dependencies
       run: flutter pub get
 
+    - name: Analyze
+      run: flutter analyze
+
+    - name: Test
+      run: flutter test
+
     - name: Build APK
       run: flutter build apk --release
 
+    # actions/upload-artifact@v3 30.01.2025'te devre dışı bırakıldı; v4 zorunlu.
     - name: Upload APK
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: app-release
         path: build/app/outputs/flutter-apk/app-release.apk

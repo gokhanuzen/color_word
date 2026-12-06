@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -228,18 +229,10 @@ class _SavedDrawingsPageState extends State<SavedDrawingsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Çizim önizlemesi (kalem ikonu)
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Colors.blue[50],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.blue[200]!, width: 1),
-              ),
-              child: const Center(
-                child: Text('🎨', style: TextStyle(fontSize: 40)),
-              ),
+            // Çizim önizlemesi (gerçek çizim render'ı)
+            DrawingPreviewCard(
+              filePath: file.path,
+              size: 80,
             ),
             const SizedBox(height: 8),
             // Tarih
@@ -311,4 +304,167 @@ class _SavedDrawingsPageState extends State<SavedDrawingsPage> {
       ),
     );
   }
+}
+
+/// Kayıtlı çizim dosyasını okur ve küçük bir önizleme olarak render eder.
+/// Dosya biçimi: renk,boyut,noktalar[,meta]
+/// noktalar: x1,y1;x2,y2;...
+class DrawingPreviewCard extends StatefulWidget {
+  final String filePath;
+  final double size;
+
+  const DrawingPreviewCard({super.key, required this.filePath, required this.size});
+
+  @override
+  State<DrawingPreviewCard> createState() => _DrawingPreviewCardState();
+}
+
+class _DrawingPreviewCardState extends State<DrawingPreviewCard> {
+  List<Offset> _points = [];
+  Color _previewColor = Colors.blue;
+  bool _isLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreview();
+  }
+
+  Future<void> _loadPreview() async {
+    try {
+      final file = File(widget.filePath);
+      if (!await file.exists()) return;
+      final content = await file.readAsString();
+      if (content.trim().isEmpty) return;
+
+      final lines = content.split('\n').where((l) => l.trim().isNotEmpty).toList();
+      if (lines.isEmpty) return;
+
+      // İlk çizgiyi al ve noktaları çözümle
+      final firstLine = lines.first;
+      final parts = firstLine.split(',');
+      if (parts.length < 3) return;
+
+      // Renk değerini al
+      try {
+        final colorValue = int.parse(parts[0]);
+        _previewColor = Color(colorValue);
+      } catch (_) {}
+
+      // Noktaları çözümle (kısaltılmış önizleme için ilk 100 nokta)
+      final pointsStr = parts.sublist(2).join(',');
+      final rawPoints = pointsStr.split(';');
+      final points = <Offset>[];
+      for (int i = 0; i < rawPoints.length && i < 100; i++) {
+        final coords = rawPoints[i].split(',');
+        if (coords.length >= 2) {
+          points.add(Offset(
+            double.tryParse(coords[0]) ?? 0,
+            double.tryParse(coords[1]) ?? 0,
+          ));
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _points = points;
+          _isLoaded = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoaded = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isLoaded) {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: Colors.blue[50],
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.blue[200]!, width: 1),
+        ),
+        child: const Center(
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    return Container(
+      width: widget.size,
+      height: widget.size,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey[300]!, width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(7),
+        child: CustomPaint(
+          size: Size(widget.size, widget.size),
+          painter: _PreviewPainter(points: _points, color: _previewColor),
+        ),
+      ),
+    );
+  }
+}
+
+class _PreviewPainter extends CustomPainter {
+  final List<Offset> points;
+  final Color color;
+
+  _PreviewPainter({required this.points, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+
+    final paint = Paint()
+      ..color = color
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke
+      ..isAntiAlias = true;
+
+    // Noktaları [0, size] aralığına ölçekle
+    double minX = points.first.dx, maxX = points.first.dx;
+    double minY = points.first.dy, maxY = points.first.dy;
+    for (final p in points) {
+      if (p.dx < minX) minX = p.dx;
+      if (p.dx > maxX) maxX = p.dx;
+      if (p.dy < minY) minY = p.dy;
+      if (p.dy > maxY) maxY = p.dy;
+    }
+
+    final rangeX = maxX - minX;
+    final rangeY = maxY - minY;
+    final maxRange = rangeX > rangeY ? rangeX : rangeY;
+    if (maxRange == 0) return;
+
+    final scale = (size.width * 0.8) / maxRange;
+    final offsetX = (size.width - (maxX - minX) * scale) / 2 - minX * scale;
+    final offsetY = (size.height - (maxY - minY) * scale) / 2 - minY * scale;
+
+    if (points.length == 1) {
+      canvas.drawCircle(
+        Offset(points.first.dx * scale + offsetX, points.first.dy * scale + offsetY),
+        4,
+        paint,
+      );
+      return;
+    }
+
+    final path = Path();
+    path.moveTo(points.first.dx * scale + offsetX, points.first.dy * scale + offsetY);
+    for (int i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx * scale + offsetX, points[i].dy * scale + offsetY);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

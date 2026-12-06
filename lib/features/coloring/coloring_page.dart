@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/utils/haptic_helper.dart';
@@ -22,9 +23,16 @@ class DrawStroke {
   final String subTool;
   final double opacity;
 
-  /// "Çizgi içi boyama" modunda bu çizimin kırpıldığı bölge yolu.
-  /// null ise kırpma uygulanmaz.
-  final Path? clipPath;
+  /// "Çizgi içi boyama" modunda boyanan bölgenin kimliği.
+  /// Painter, kimliği LineRegions yol haritasıyla eşleştirip çizer.
+  final int? regionId;
+
+  /// Dokunulan bölgeyi olduğu gibi dolduran leke (fırça izi değil).
+  final bool isRegionFill;
+
+  /// Dokunulan bölgedeki boyayı silen (alttaki resmi gösteren) leke.
+  final bool isRegionErase;
+
   DrawStroke({
     required this.color,
     required this.size,
@@ -34,7 +42,9 @@ class DrawStroke {
     this.toolType = 'kalem',
     this.subTool = 'HB',
     this.opacity = 1.0,
-    this.clipPath,
+    this.regionId,
+    this.isRegionFill = false,
+    this.isRegionErase = false,
   });
 }
 
@@ -113,6 +123,9 @@ class _ColoringPageState extends State<ColoringPage>
 
   Timer? _autoSaveTimer;
 
+  // Çizim motoru referansı - performans için Picture cache'i
+  late StrokePainter _painter;
+
   // Zoom ve Pan - focal point merkezli
   double _scale = 1.0;
   Offset _offset = Offset.zero;
@@ -128,6 +141,8 @@ class _ColoringPageState extends State<ColoringPage>
   bool _stayInLines = true;
   LineRegions? _lineRegions;
   String? _regionsForPath;
+  bool _regionsReady = false;
+  final Set<int> _filledRegionIds = {};
 
   @override
   void initState() {
@@ -160,25 +175,55 @@ class _ColoringPageState extends State<ColoringPage>
       ? ''
       : widget.imagePaths[_currentPage.clamp(0, widget.imagePaths.length - 1)];
 
-  /// Sayfa değiştiğinde ya da mod ilk kez açıldığında bölge analizini başlatır.
+  /// Sayfa değiştiğinde bölge analizini başlatır.
+  ///
+  /// Analiz her koşulda çalışır (mod kapalı olsa bile): boyanmış
+  /// bölgeler mod kapalıyken de görünür kalmalı. Boş defter ve özel
+  /// (fotoğraf) sayfalarında analiz yapılmaz.
   void _updateLineRegions() {
     final path = _currentImagePath;
     if (path == _regionsForPath) return;
     _regionsForPath = path;
     _lineRegions = null;
-    if (!_stayInLines || path.isEmpty || widget.isBlankCanvas) return;
+    _regionsReady = false;
+    if (path.isEmpty || widget.isBlankCanvas || widget.isCustomImage) return;
     LineRegions.forImage(path).then((regions) {
       if (mounted && _regionsForPath == path) {
-        setState(() => _lineRegions = regions);
+        setState(() {
+          _lineRegions = regions;
+          _regionsReady = true;
+        });
       }
     });
   }
 
-  /// Başlangıç noktasındaki bölge yolu; mod kapalıysa ya da analiz
-  /// henüz hazır değilse null (kırpma yapılmaz, eski davranış korunur).
-  Path? _clipPathFor(Offset point) {
-    if (!_stayInLines || widget.isBlankCanvas || _lineRegions == null) return null;
-    return _lineRegions!.pathAt(point, _canvasSize);
+  /// Çizgi-içi mod bu sayfada geçerli mi? (Boş defter ve özel resimler
+  /// her zaman serbest boyar.)
+  bool get _regionModeActive => _stayInLines && !widget.isBlankCanvas && !widget.isCustomImage;
+
+  /// Bölgenin dolgu opaklığı (araç alt seçeneğine göre, fırça izindeki
+  /// opacity hesabıyla aynı).
+  double _regionOpacity() {
+    double o = _opacity;
+    if (_selectedTool == 'kalem') {
+      switch (_selectedSubTool) {
+        case 'HB':
+          o = (_opacity * 0.7).clamp(0.1, 1.0);
+          break;
+        case '2B':
+          o = (_opacity * 0.8).clamp(0.1, 1.0);
+          break;
+        case '4B':
+          o = (_opacity * 0.9).clamp(0.1, 1.0);
+          break;
+        case '6B':
+          o = (_opacity * 0.95).clamp(0.1, 1.0);
+          break;
+      }
+    } else if (_selectedTool == 'fırça' && _selectedSubTool == 'Sulu Boya') {
+      o = (_opacity * 0.4).clamp(0.1, 1.0);
+    }
+    return o;
   }
 
   void _loadSavedDrawing(String path) async {
@@ -198,17 +243,54 @@ class _ColoringPageState extends State<ColoringPage>
           if (parts.length < 3) continue;
           final colorValue = int.parse(parts[0]);
           final size = double.parse(parts[1]);
-          final pointsStr = parts.sublist(2).join(',');
+
+          // Yeni biçimde son parça metadır (tool|sub|opacity|regionId|...).
+          final hasMeta = parts.length >= 4 && parts.last.contains('|');
+          final pointsStr = hasMeta
+              ? parts.sublist(2, parts.length - 1).join(',')
+              : parts.sublist(2).join(',');
           final points = pointsStr.split(';').map((p) {
             final coords = p.split(',');
             return Offset(double.parse(coords[0]), double.parse(coords[1]));
           }).toList();
 
-          if (points.length >= 2) {
+          String toolType = 'kalem';
+          String subTool = 'HB';
+          double opacity = 1.0;
+          int? regionId;
+          bool isEraser = false;
+          bool isFill = false;
+          bool isRegionFill = false;
+          bool isRegionErase = false;
+          if (hasMeta) {
+            final meta = parts.last.split('|');
+            if (meta.length >= 8) {
+              toolType = meta[0];
+              subTool = meta[1];
+              opacity = double.tryParse(meta[2]) ?? 1.0;
+              final rid = int.tryParse(meta[3]) ?? -1;
+              if (rid >= 0) regionId = rid;
+              isEraser = meta[4] == '1';
+              isFill = meta[5] == '1';
+              isRegionFill = meta[6] == '1';
+              isRegionErase = meta[7] == '1';
+            }
+          }
+
+          // Bölge lekeleri tek noktalı olabilir (tek dokunuş).
+          if (points.length >= 2 || isRegionFill || isRegionErase) {
             loadedStrokes.add(DrawStroke(
               color: Color(colorValue),
               size: size,
               points: points,
+              toolType: toolType,
+              subTool: subTool,
+              opacity: opacity,
+              regionId: regionId,
+              isEraser: isEraser,
+              isFill: isFill,
+              isRegionFill: isRegionFill,
+              isRegionErase: isRegionErase,
             ));
           }
         } catch (e) {
@@ -219,6 +301,7 @@ class _ColoringPageState extends State<ColoringPage>
       if (loadedStrokes.isNotEmpty && mounted) {
         setState(() {
           _strokes = loadedStrokes;
+          _painter.invalidate();
         });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -285,6 +368,55 @@ class _ColoringPageState extends State<ColoringPage>
       return;
     }
 
+    // === ÇİZGİ İÇİ MOD: dokunulan bölge olduğu gibi doldurulur ===
+    // Boyama bir fırça izi değil, dokunulan bölgenin tamamını kaplayan
+    // lekedir; böylece renk çizgilerin dışına hiç taşmaz.
+    if (_regionModeActive) {
+      // Analiz henüz hazır değilse dokunuş şimdilik yoksayılır
+      // (çok kısa bir an; hazır olmayan şey boyanmaz).
+      if (!_regionsReady) return;
+
+      // Desteklenmeyen resim (analiz başarısız): serbest boyamaya düş.
+      final regions = _lineRegions;
+      if (regions != null) {
+        final label = regions.labelAt(drawingPoint, _canvasSize);
+        // Çizgi üzerinde ya da resim sınırları dışında: boyama yapılmaz.
+        if (label == null) return;
+
+        setState(() {
+          _isDrawing = true;
+          _redoStack.clear();
+          _filledRegionIds
+            ..clear()
+            ..add(label);
+          final opacity = _regionOpacity();
+          _currentStroke = _isErasing
+              ? DrawStroke(
+                  color: _selectedColor,
+                  size: _brushSize,
+                  points: [drawingPoint],
+                  toolType: _selectedTool,
+                  subTool: _selectedSubTool,
+                  opacity: 1.0,
+                  isRegionErase: true,
+                  regionId: label,
+                )
+              : DrawStroke(
+                  color: _selectedColor.withOpacity(opacity),
+                  size: _brushSize,
+                  points: [drawingPoint],
+                  toolType: _selectedTool,
+                  subTool: _selectedSubTool,
+                  opacity: opacity,
+                  isRegionFill: true,
+                  regionId: label,
+                );
+        });
+        HapticHelper.selectionClick();
+        return;
+      }
+    }
+
     setState(() {
       _isDrawing = true;
       _redoStack.clear();
@@ -348,7 +480,6 @@ class _ColoringPageState extends State<ColoringPage>
           toolType: _selectedTool,
           subTool: _selectedSubTool,
           opacity: strokeOpacity,
-          clipPath: _clipPathFor(drawingPoint),
         );
 
         // Boyama hissi için dokunsal geri bildirim
@@ -359,6 +490,34 @@ class _ColoringPageState extends State<ColoringPage>
 
   void _continueDrawing(Offset drawingPoint) {
     if (!_isDrawing) return;
+
+    // Çizgi-içi mod: parmak yeni bir bölgeye girerse o bölge de doldurulur.
+    final current = _currentStroke;
+    if (current != null && (current.isRegionFill || current.isRegionErase)) {
+      final regions = _lineRegions;
+      if (regions == null) return;
+      final label = regions.labelAt(drawingPoint, _canvasSize);
+      if (label == null || _filledRegionIds.contains(label)) return;
+      setState(() {
+        _hasUnsavedChanges = true;
+        _strokes.add(current);
+        _filledRegionIds.add(label);
+        _currentStroke = DrawStroke(
+          color: current.color,
+          size: current.size,
+          points: [drawingPoint],
+          toolType: current.toolType,
+          subTool: current.subTool,
+          opacity: current.opacity,
+          isRegionFill: current.isRegionFill,
+          isRegionErase: current.isRegionErase,
+          regionId: label,
+        );
+        _painter.invalidate();
+      });
+      return;
+    }
+
     setState(() {
       _hasUnsavedChanges = true;
       if (_isErasing) {
@@ -370,47 +529,97 @@ class _ColoringPageState extends State<ColoringPage>
   }
 
   void _endDrawing() {
-    if (_isDrawing && _currentStroke != null && !_isErasing) {
-      if (_currentStroke!.points.length > 1) {
-        setState(() => _strokes.add(_currentStroke!));
-      }
-    }
     setState(() {
+      if (_currentStroke != null) {
+        final stroke = _currentStroke!;
+        final isRegion = stroke.isRegionFill || stroke.isRegionErase;
+        // Bölge lekeleri tek noktada da olsa (tek dokunuş) kaydedilir.
+        if (isRegion || (!_isErasing && stroke.points.length > 1)) {
+          _strokes.add(stroke);
+        }
+      }
       _currentStroke = null;
       _isDrawing = false;
+      _filledRegionIds.clear();
+      _painter.invalidate();
     });
   }
 
-  // === MİLİMİETRİK SİLGI - SADECE ÇİZGİLERİ SİLER ===
+  // === MİLİMİETRİK SİLGI - OPTİMİZE EDİLMİŞ ===
 
   void _eraseAtPoint(Offset eraserCenter) {
-    // Milimetrik silme - çok hassas, sadece çizgi üzerindeki noktaları siler
-    final eraserRadius = _brushSize * 0.8; // Hassas yarıçap
+    final eraserRadius = _brushSize * 0.8;
+    final eraserRadiusSq = eraserRadius * eraserRadius;
     final newStrokes = <DrawStroke>[];
+    bool changed = false;
 
-    for (final stroke in _strokes) {
+    for (int si = 0; si < _strokes.length; si++) {
+      final stroke = _strokes[si];
+
+      // Bölge lekeleri: dokunulan bölgeyle aynı bölgeyse sil, değilse koru.
+      if (stroke.isRegionFill || stroke.isRegionErase) {
+        if (_lineRegions != null && stroke.regionId != null) {
+          final label = _lineRegions!.labelAt(eraserCenter, _canvasSize);
+          if (label == stroke.regionId) {
+            changed = true;
+            continue; // Bu bölge lekesini sil (listeye ekleme)
+          }
+        }
+        newStrokes.add(stroke);
+        continue;
+      }
+
       if (stroke.isEraser || stroke.isFill) {
         newStrokes.add(stroke);
         continue;
       }
 
+      // Hızlı ön eleme: stroke'un sınırlayıcı kutusu silgi yarıçapının
+      // çok dışındaysa hiç nokta kontrolü yapma.
+      if (stroke.points.isNotEmpty) {
+        double minX = stroke.points.first.dx, maxX = minX;
+        double minY = stroke.points.first.dy, maxY = minY;
+        for (final p in stroke.points) {
+          if (p.dx < minX) minX = p.dx;
+          if (p.dx > maxX) maxX = p.dx;
+          if (p.dy < minY) minY = p.dy;
+          if (p.dy > maxY) maxY = p.dy;
+        }
+        // Silgi merkezi, stroke'un genişletilmiş sınırlarının dışındaysa atla
+        if (eraserCenter.dx < minX - eraserRadius ||
+            eraserCenter.dx > maxX + eraserRadius ||
+            eraserCenter.dy < minY - eraserRadius ||
+            eraserCenter.dy > maxY + eraserRadius) {
+          newStrokes.add(stroke);
+          continue;
+        }
+      }
+
       final segments = <DrawStroke>[];
       List<Offset> currentSegment = [];
+      bool strokeChanged = false;
 
       for (final point in stroke.points) {
-        final distance = (point - eraserCenter).distance;
-        if (distance > eraserRadius) {
+        final dx = point.dx - eraserCenter.dx;
+        final dy = point.dy - eraserCenter.dy;
+        final distSq = dx * dx + dy * dy;
+        if (distSq > eraserRadiusSq) {
           currentSegment.add(point);
         } else {
-          // Çizgi noktası silgi yarıçapı içinde -段落kes
+          strokeChanged = true;
           if (currentSegment.length >= 2) {
             segments.add(DrawStroke(
               color: stroke.color,
               size: stroke.size,
               points: List.from(currentSegment),
+              isEraser: stroke.isEraser,
+              isFill: stroke.isFill,
               toolType: stroke.toolType,
               subTool: stroke.subTool,
               opacity: stroke.opacity,
+              regionId: stroke.regionId,
+              isRegionFill: stroke.isRegionFill,
+              isRegionErase: stroke.isRegionErase,
             ));
           }
           currentSegment = [];
@@ -422,37 +631,59 @@ class _ColoringPageState extends State<ColoringPage>
           color: stroke.color,
           size: stroke.size,
           points: List.from(currentSegment),
+          isEraser: stroke.isEraser,
+          isFill: stroke.isFill,
           toolType: stroke.toolType,
           subTool: stroke.subTool,
           opacity: stroke.opacity,
+          regionId: stroke.regionId,
+          isRegionFill: stroke.isRegionFill,
+          isRegionErase: stroke.isRegionErase,
         ));
       }
+      if (strokeChanged) changed = true;
       newStrokes.addAll(segments);
     }
 
-    setState(() => _strokes = newStrokes);
+    if (!changed) return;
+    setState(() {
+      _strokes = newStrokes;
+      _painter.invalidate();
+    });
   }
 
   void _undo() {
     if (_placedStickers.isNotEmpty) {
-      setState(() => _placedStickers.removeLast());
+      setState(() {
+        _placedStickers.removeLast();
+        _painter.invalidate();
+      });
       HapticHelper.lightImpact();
       return;
     }
     if (_placedTexts.isNotEmpty) {
-      setState(() => _placedTexts.removeLast());
+      setState(() {
+        _placedTexts.removeLast();
+        _painter.invalidate();
+      });
       HapticHelper.lightImpact();
       return;
     }
     if (_strokes.isNotEmpty) {
-      setState(() => _redoStack.add(_strokes.removeLast()));
+      setState(() {
+        _redoStack.add(_strokes.removeLast());
+        _painter.invalidate();
+      });
       HapticHelper.lightImpact();
     }
   }
 
   void _redo() {
     if (_redoStack.isNotEmpty) {
-      setState(() => _strokes.add(_redoStack.removeLast()));
+      setState(() {
+        _strokes.add(_redoStack.removeLast());
+        _painter.invalidate();
+      });
       HapticHelper.lightImpact();
     }
   }
@@ -472,6 +703,7 @@ class _ColoringPageState extends State<ColoringPage>
             _placedTexts.clear();
             _scale = 1.0;
             _offset = Offset.zero;
+            _painter.invalidate();
           });
           HapticHelper.mediumImpact();
         },
@@ -560,6 +792,25 @@ class _ColoringPageState extends State<ColoringPage>
     );
   }
 
+  /// Çizimi tek satırlık metne çevir.
+  /// Biçim: renk,boyut,noktalar[,meta]
+  /// meta: tool|subTool|opacity|regionId|isEraser|isFill|isRegionFill|isRegionErase
+  /// Eski dosyalar (metasız) yükleyici tarafından desteklenir.
+  String _strokeToLine(DrawStroke s) {
+    final meta = [
+      s.toolType,
+      s.subTool,
+      s.opacity.toString(),
+      (s.regionId ?? -1).toString(),
+      s.isEraser ? '1' : '0',
+      s.isFill ? '1' : '0',
+      s.isRegionFill ? '1' : '0',
+      s.isRegionErase ? '1' : '0',
+    ].join('|');
+    final points = s.points.map((p) => '${p.dx},${p.dy}').join(';');
+    return '${s.color.value},${s.size},$points,$meta';
+  }
+
   void _saveDrawing() async {
     try {
       final directory = await getApplicationDocumentsDirectory();
@@ -567,9 +818,7 @@ class _ColoringPageState extends State<ColoringPage>
       if (!await savedDir.exists()) await savedDir.create(recursive: true);
       final fileName = 'drawing_${DateTime.now().millisecondsSinceEpoch}.txt';
       final file = File('${savedDir.path}/$fileName');
-      final data = _strokes
-          .map((s) => '${s.color.value},${s.size},${s.points.map((p) => '${p.dx},${p.dy}').join(';')}')
-          .join('\n');
+      final data = _strokes.map(_strokeToLine).join('\n');
       await file.writeAsString(data);
       await AchievementService.instance.saveDrawing(file.path);
       setState(() => _showSparkle = true);
@@ -605,9 +854,7 @@ class _ColoringPageState extends State<ColoringPage>
       if (!await savedDir.exists()) await savedDir.create(recursive: true);
       final fileName = 'drawing_${DateTime.now().millisecondsSinceEpoch}.txt';
       final file = File('${savedDir.path}/$fileName');
-      final data = _strokes
-          .map((s) => '${s.color.value},${s.size},${s.points.map((p) => '${p.dx},${p.dy}').join(';')}')
-          .join('\n');
+      final data = _strokes.map(_strokeToLine).join('\n');
       await file.writeAsString(data);
       await AchievementService.instance.saveDrawing(file.path);
     } catch (e) {}
@@ -771,6 +1018,7 @@ class _ColoringPageState extends State<ColoringPage>
                       _redoStack.clear();
                       _placedStickers.clear();
                       _placedTexts.clear();
+                      _painter.invalidate();
                     });
                   }
                 : null,
@@ -845,10 +1093,10 @@ class _ColoringPageState extends State<ColoringPage>
                             if (widget.isBlankCanvas)
                               const Positioned.fill(child: ColoredBox(color: Colors.white)),
 
-                            // Çizim katmanı
+                            // Çizim katmanı - Picture cache'li performanslı painter
                             Positioned.fill(
                               child: CustomPaint(
-                                painter: StrokePainter(strokes: _strokes, currentStroke: _currentStroke),
+                                painter: _painter = StrokePainter(strokes: _strokes, currentStroke: _currentStroke),
                               ),
                             ),
                           ],
@@ -1326,37 +1574,47 @@ class _ColoringPageState extends State<ColoringPage>
 
 // === PREMIUM ÇİZİCİ MOTORU ===
 // Catmull-Rom spline eğriler, hız bazlı genişlik, gerçekçi doku
+// Performans: Tüm stroke'lar Picture olarak önbelleğe alınır,
+// sadece değiştiğinde yeniden çizilir (200+ stroke'ta kasma yok).
 
 class StrokePainter extends CustomPainter {
   final List<DrawStroke> strokes;
   final DrawStroke? currentStroke;
+  ui.Picture? _cachedPicture;
 
   StrokePainter({required this.strokes, this.currentStroke});
 
+  /// Stroke listesi değiştiğinde çağrılmalı (önbelleği temizler).
+  void invalidate() {
+    _cachedPicture = null;
+  }
+
+  /// Mevcut stroke listesini günceller ve önbelleği sıfırlar.
+  void updateStrokes(List<DrawStroke> newStrokes, DrawStroke? newCurrentStroke) {
+    // Bu sınıf immutable field'lara sahip olduğu için yeni instance gerekir;
+    // ancak invalidate() çağrılarak önbellek temizlenir ve paint() yeniden hesaplar.
+    _cachedPicture = null;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
-    for (final stroke in strokes) {
-      _drawPremiumStroke(canvas, stroke);
+    if (_cachedPicture == null) {
+      final recorder = ui.PictureRecorder();
+      final c = Canvas(recorder);
+      for (final stroke in strokes) {
+        _drawPremiumStroke(c, stroke);
+      }
+      if (currentStroke != null && currentStroke!.points.length >= 2) {
+        _drawPremiumStroke(c, currentStroke!);
+      }
+      _cachedPicture = recorder.endRecording();
     }
-    if (currentStroke != null && currentStroke!.points.length >= 2) {
-      _drawPremiumStroke(canvas, currentStroke!);
-    }
-    canvas.restore();
+    canvas.drawPicture(_cachedPicture!);
   }
 
   /// Ana çizim fonksiyonu - her araç tipini ayrı ayrı işler
   void _drawPremiumStroke(Canvas canvas, DrawStroke stroke) {
-    // "Çizgi içi boyama": çizgi bölgesi varsa boyayı o bölüme kırp.
-    final clip = stroke.clipPath;
-    if (clip == null) {
-      _paintStrokeBody(canvas, stroke);
-      return;
-    }
-    canvas.save();
-    canvas.clipPath(clip);
     _paintStrokeBody(canvas, stroke);
-    canvas.restore();
   }
 
   void _paintStrokeBody(Canvas canvas, DrawStroke stroke) {

@@ -4,6 +4,7 @@ import 'category_gallery_page.dart';
 import '../custom_image/custom_image_page.dart';
 import '../coloring/coloring_page.dart';
 import '../../core/utils/responsive_helper.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Kategori modeli
 class CategoryItem {
@@ -235,24 +236,31 @@ class CategoriesPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  // Başlık
-                  Text(
-                    category.name,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      shadows: [
-                        Shadow(
-                          blurRadius: 4,
-                          color: Colors.black26,
-                          offset: Offset(1, 1),
+                  // Başlık (dil desteği ile)
+                  Builder(
+                    builder: (context) {
+                      final l10n = AppLocalizations.of(context);
+                      final displayName =
+                          l10n?.getCategoryName(category.id) ?? category.name;
+                      return Text(
+                        displayName,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          shadows: [
+                            Shadow(
+                              blurRadius: 4,
+                              color: Colors.black26,
+                              offset: Offset(1, 1),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      );
+                    },
                   ),
                 ],
               ),
@@ -296,7 +304,8 @@ class CategoriesPage extends StatelessWidget {
         context,
         MaterialPageRoute(
           builder: (context) => CategoryGalleryPage(
-            categoryName: category.name,
+            categoryId: category.id,
+            categoryName: category.name, // fallback for localization
             categoryIcon: category.icon,
             categoryColor: category.color,
           ),

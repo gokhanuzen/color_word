@@ -4,37 +4,38 @@ import '../../core/theme/app_colors.dart';
 import '../coloring/coloring_page.dart';
 import '../../data/services/ad_service.dart';
 import '../../core/utils/responsive_helper.dart';
+import '../../l10n/app_localizations.dart';
 
-/// Kategori isimlerini klasör isimlerine eşle (güncel)
+/// Kategori ID'lerini klasör isimlerine eşle (güncel)
 const Map<String, String> _categoryFolderMap = {
-  'Çiftlik': 'ciftlik',
-  'Deniz Altı': 'deniz_alti',
-  'Dinozor': 'dinozor',
-  'Doğa Gökyüzü': 'doga_gokyuzu',
-  'Emoji': 'emoji',
-  'Erkek Karakter': 'erkek_karakter',
-  'Harfler': 'harfler',
-  'İnşaat': 'insaat',
-  'Kahramanlar': 'kahraman',
-  'Kız Karakter': 'kiz_karakter',
-  'Meslekler': 'meslekler',
-  'Meyveler': 'meyveler',
-  'Oyuncaklar': 'oyuncak',
-  'Robotlar': 'robot',
-  'Sayılar': 'sayilar',
-  'Sevimli Dostlar': 'sevimli_dostlar',
-  'Tamamlayıcı': 'tamamlayici',
-  'Taşıtlar': 'tasitlar',
-  'Uzay': 'uzay',
-  'Vahşi Dostlar': 'vahsi_dostlar',
-  'Mandalalar': 'mandalalar',
-  'Çiçekler': 'cicekler',
-  'Prensesler': 'prensesler',
-  'Masal Kahramanları': 'masal_kahramanlari',
-  'Spor': 'spor',
-  'Müzik Aletleri': 'muzik_aletleri',
-  'Manzaralar': 'manzaralar',
-  'Bahçeler': 'bahceler',
+  'ciftlik': 'ciftlik',
+  'deniz_alti': 'deniz_alti',
+  'dinozor': 'dinozor',
+  'doga_gokyuzu': 'doga_gokyuzu',
+  'emoji': 'emoji',
+  'erkek_karakter': 'erkek_karakter',
+  'harfler': 'harfler',
+  'insaat': 'insaat',
+  'kahraman': 'kahraman',
+  'kiz_karakter': 'kiz_karakter',
+  'meslekler': 'meslekler',
+  'meyveler': 'meyveler',
+  'oyuncak': 'oyuncak',
+  'robot': 'robot',
+  'sayilar': 'sayilar',
+  'sevimli_dostlar': 'sevimli_dostlar',
+  'tamamlayici': 'tamamlayici',
+  'tasitlar': 'tasitlar',
+  'uzay': 'uzay',
+  'vahsi_dostlar': 'vahsi_dostlar',
+  'mandalalar': 'mandalalar',
+  'cicekler': 'cicekler',
+  'prensesler': 'prensesler',
+  'masal_kahramanlari': 'masal_kahramanlari',
+  'spor': 'spor',
+  'muzik_aletleri': 'muzik_aletleri',
+  'manzaralar': 'manzaralar',
+  'bahceler': 'bahceler',
 };
 
 /// Her kategorideki resim sayıları (güncel - tümü PNG)
@@ -71,12 +72,14 @@ const Map<String, int> _categoryImageCounts = {
 
 /// Kategori resim galerisi sayfası
 class CategoryGalleryPage extends StatefulWidget {
-  final String categoryName;
+  final String categoryId;
+  final String categoryName; // fallback for localization
   final String categoryIcon;
   final Color categoryColor;
 
   const CategoryGalleryPage({
     super.key,
+    required this.categoryId,
     required this.categoryName,
     required this.categoryIcon,
     required this.categoryColor,
@@ -97,7 +100,7 @@ class _CategoryGalleryPageState extends State<CategoryGalleryPage> {
   }
 
   void _loadImages() {
-    final folderName = _categoryFolderMap[widget.categoryName] ?? 'ciftlik';
+    final folderName = _categoryFolderMap[widget.categoryId] ?? 'ciftlik';
     final imageCount = _categoryImageCounts[folderName] ?? 11;
 
     _imagePaths = [];
@@ -137,9 +140,16 @@ class _CategoryGalleryPageState extends State<CategoryGalleryPage> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: widget.categoryColor.withOpacity(0.3),
-        title: Text(
-          '${widget.categoryIcon} ${widget.categoryName}',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+        title: Builder(
+          builder: (context) {
+            final l10n = AppLocalizations.of(context);
+            final displayName =
+                l10n?.getCategoryName(widget.categoryName) ?? widget.categoryName;
+            return Text(
+              '${widget.categoryIcon} $displayName',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            );
+          },
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -239,7 +249,7 @@ class _CategoryGalleryPageState extends State<CategoryGalleryPage> {
 
   /// PNG formatında resim göster
   Widget _buildImageWithIndex(int index) {
-    final folderName = _categoryFolderMap[widget.categoryName] ?? 'ciftlik';
+    final folderName = _categoryFolderMap[widget.categoryId] ?? 'ciftlik';
     final imageIndex = index + 1;
 
     String pngPath = 'assets/images/$folderName/${folderName}_$imageIndex.png';

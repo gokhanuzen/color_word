@@ -19,15 +19,28 @@ class AppColors {
   static const Color buttonAccent = Color(0xFF64B5F6); // Pastel Mavi
   static const Color buttonDanger = Color(0xFF132F4C); // Koyu Lacivert (Vurgu)
 
-  // Boyama Paleti (Pastel, çocuk dostu)
-  static const Color paletteRed = Color(0xFFE57373);
-  static const Color paletteOrange = Color(0xFFFFB74D);
-  static const Color paletteYellow = Color(0xFFFDD835);
-  static const Color paletteGreen = Color(0xFF81C784);
-  static const Color paletteBlue = Color(0xFF64B5F6);
-  static const Color palettePurple = Color(0xFFBA68C8);
-  static const Color palettePink = Color(0xFFFF8A80);
-  static const Color paletteBrown = Color(0xFF795548);
+  // Boyama Paleti (Modern, Canlı, Çocuk Dostu)
+  static const Color paletteRed = Color(0xFFFF5252);      // Canlı Kırmızı
+  static const Color paletteOrange = Color(0xFFFFB300);   // Canlı Turuncu
+  static const Color paletteYellow = Color(0xFFFFEE58);   // Canlı Sarı
+  static const Color paletteGreen = Color(0xFF4CAF50);    // Canlı Yeşil
+  static const Color paletteBlue = Color(0xFF2196F3);     // Canlı Mavi
+  static const Color palettePurple = Color(0xFF9C27B0);   // Canlı Mor
+  static const Color palettePink = Color(0xFFFF4081);     // Canlı Pembe
+  static const Color paletteBrown = Color(0xFF795548);    // Kahverengi
+
+  // Ek Canlı Renkler
+  static const Color paletteTeal = Color(0xFF00BCD4);     // Gök Mavisi
+  static const Color paletteLime = Color(0xFFCDDC39);     // Limon Yeşili
+  static const Color paletteCyan = Color(0xFF00E5FF);     // Camgöbeği
+  static const Color paletteDeepPurple = Color(0xFF673AB7); // Koyu Mor
+  static const Color paletteIndigo = Color(0xFF3F51B5);   // Mavi Mor
+  static const Color paletteLightBlue = Color(0xFF03A9F4); // Açık Mavi
+
+  // Temel Renkler (Siyah, Beyaz, Gri)
+  static const Color paletteWhite = Color(0xFFFFFFFF);    // Beyaz
+  static const Color paletteBlack = Color(0xFF000000);    // Siyah
+  static const Color paletteGrey = Color(0xFF9E9E9E);     // Gri
 
   // Kategori Renkleri
   static const Color categorySpace = Color(0xFF455A64);
@@ -49,5 +62,14 @@ class AppColors {
         palettePurple,
         palettePink,
         paletteBrown,
+        paletteTeal,
+        paletteLime,
+        paletteCyan,
+        paletteDeepPurple,
+        paletteIndigo,
+        paletteLightBlue,
+        paletteWhite,
+        paletteBlack,
+        paletteGrey,
       ];
 }
